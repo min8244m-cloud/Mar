@@ -1,0 +1,25 @@
+{
+  "name": "စာဖတ်စက် — Myanmar Reader",
+  "short_name": "စာဖတ်စက်",
+  "description": "EPUB, PDF, DOCX, TXT ဖတ်ပြီး မြန်မာအသံထွက် နားထောင်နိုင်သော စာဖတ်စက်",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7efe3",
+  "theme_color": "#7c4a21",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
