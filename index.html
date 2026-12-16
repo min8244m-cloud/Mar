@@ -15,6 +15,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
 :root{--bg:#f7efe3;--paper:#fffdf7;--ink:#2e2419;--muted:#7a6a58;--line:#e7d9c3;--accent:#a85b1e;--accent2:#7c4a21;--hl:#ffe08a;--card:#fff8ec;--shadow:0 10px 34px rgba(90,55,20,.14)}
 body[data-theme="sepia"]{--bg:#efe0c3;--paper:#f7ecd2;--ink:#43331d;--muted:#8a7350;--line:#ddc79e;--card:#f3e5c8;--hl:#ffd66e}
@@ -60,6 +63,8 @@ select{font:inherit;background:var(--card);color:var(--ink);border:1px solid var
 #toast.show{opacity:1;transform:translateX(-50%)}
 .note{font-size:.85rem;color:var(--muted)}
 .bm{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.fb-input{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);margin:4px 0 10px;font-size:.95rem}
+.fb-steps{font-size:.9rem;line-height:1.9;padding-left:22px}
 @media(min-width:700px){h1{font-size:1.35rem}#content{padding:6px 14px}}
 </style>
 </head>
@@ -90,6 +95,60 @@ select{font:inherit;background:var(--card);color:var(--ink);border:1px solid var
     <div class="card">
       <h2>🔖 မှတ်ထားတဲ့ နေရာများ</h2>
       <div id="bookmarks"><p class="note">မရှိသေးပါ။ ဖတ်နေရင်း “🔖 မှတ်မယ်” နှိပ်ပြီး မှတ်ထားလို့ရတယ်။</p></div>
+    </div>
+    <div class="card" id="firebaseCard">
+      <h2>☁️ Firebase Sync</h2>
+      <p class="note" id="fbStatus">Firebase မချိတ်ရသေးပါ — app က ဒီဖုန်းထဲမှာပဲ (local) အလုပ်လုပ်နေပါတယ်။</p>
+      <div id="fbSignedOut">
+        <p class="note">ကိုယ်ပိုင် Firebase project (အခမဲ့) ဖန်တီးပြီး config ထည့်ရင် စာအုပ်စင်၊ bookmark၊ ဖတ်လက်စနေရာနဲ့ settings တွေကို ဖုန်းအများကြီးမှာ sync လုပ်နိုင်မယ်။ စာအုပ်ဖိုင်အကြောင်းအရာကိုတော့ မပို့ပါဘူး (metadata ပဲ)။</p>
+        <details>
+          <summary style="cursor:pointer;font-weight:600">📋 Firebase project ဖန်တီးနည်း (တစ်ခါပဲ လုပ်ရမယ်)</summary>
+          <ol class="fb-steps">
+            <li><a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> ကို Google အကောင့်နဲ့ ဝင်ပါ</li>
+            <li>“Create a project” → နာမည်ပေးပါ (ဥပမာ myanmar-reader) → Create</li>
+            <li>Project ထဲမှာ <b>&lt;/&gt; (Web)</b> icon နှိပ်ပြီး Web app ထည့်ပါ → nickname ပေးပြီး Register</li>
+            <li>ပေါ်လာတဲ့ <b>firebaseConfig</b> ထဲက apiKey, authDomain, projectId, appId ကို အောက်မှာ ကူးထည့်ပါ</li>
+            <li>ဘယ်ဘက် menu → <b>Authentication</b> → Get started → <b>Google</b> ကို Enable လုပ်ပါ (Email/Password လည်း ဖွင့်ထားနိုင်တယ်)</li>
+            <li>ဘယ်ဘက် menu → <b>Firestore Database</b> → Create database → Production mode → region ရွေးပြီး Create</li>
+            <li>Firestore → <b>Rules</b> မှာ အောက်က rule ကူးထည့်ပြီး Publish လုပ်ပါ:<br>
+            <code style="display:block;white-space:pre-wrap;background:rgba(127,127,127,.15);padding:8px;border-radius:8px;font-size:.78rem">rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid;
+    }
+  }
+}</code></li>
+            <li>Authentication → Settings → <b>Authorized domains</b> မှာ ဒီ app ရဲ့ domain (min8244m-cloud.github.io) ထည့်ပါ</li>
+          </ol>
+        </details>
+        <label class="note">apiKey</label><input class="fb-input" id="fbApiKey" placeholder="AIza..." autocomplete="off">
+        <label class="note">authDomain</label><input class="fb-input" id="fbAuthDomain" placeholder="myanmar-reader.firebaseapp.com" autocomplete="off">
+        <label class="note">projectId</label><input class="fb-input" id="fbProjectId" placeholder="myanmar-reader" autocomplete="off">
+        <label class="note">appId</label><input class="fb-input" id="fbAppId" placeholder="1:123456789:web:abcdef" autocomplete="off">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="primary" id="fbSaveConfig">💾 Config သိမ်းပြီး ချိတ်မယ်</button>
+          <button id="fbClearConfig">🗑 Config ဖျက်မယ်</button>
+        </div>
+        <div id="fbAuthBox" style="display:none;margin-top:14px">
+          <button class="primary" id="fbGoogleBtn">🔐 Google နဲ့ ဝင်မယ်</button>
+          <p class="note" style="margin-top:12px">ဒါမှမဟုတ် Email / Password နဲ့:</p>
+          <input class="fb-input" id="fbEmail" type="email" placeholder="email@example.com" autocomplete="email">
+          <input class="fb-input" id="fbPassword" type="password" placeholder="Password" autocomplete="current-password">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="fbEmailLogin">ဝင်မယ်</button>
+            <button id="fbEmailRegister">အကောင့်အသစ် ဖွင့်မယ်</button>
+          </div>
+        </div>
+      </div>
+      <div id="fbSignedIn" style="display:none">
+        <p class="note" id="fbUserLine"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="primary" id="fbSyncNow">🔄 အခု Sync လုပ်မယ်</button>
+          <button id="fbSignOut">ထွက်မယ် (Sign out)</button>
+        </div>
+        <p class="note">Sync လုပ်တာ: စာအုပ်စင် metadata၊ bookmark၊ ဖတ်လက်စနေရာ၊ settings ပဲ။ စာအုပ်ဖိုင် အကြောင်းအရာ မပါပါဘူး။</p>
+      </div>
     </div>
     <div class="card">
       <h2>ℹ️ အသံထွက် အကြောင်း</h2>
@@ -174,7 +233,7 @@ const SAMPLE={id:"sample",title:"နမူနာ — မေတ္တာနှင
 let book=null, chapIdx=0, sentences=[], sentIdx=-1, playing=false, paused=false;
 let settings=JSON.parse(localStorage.getItem("reader-settings")||"{}");
 settings=Object.assign({font:19,lh:"1.9",theme:"light",rate:"1",voice:""},settings);
-function saveSettings(){localStorage.setItem("reader-settings",JSON.stringify(settings))}
+function saveSettings(){localStorage.setItem("reader-settings",JSON.stringify(settings));if(window.__fbQueueSync)window.__fbQueueSync()}
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),3200)}
 function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 
@@ -189,7 +248,7 @@ async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{
   const rq=db.transaction("books").objectStore("books").get(k);
   rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error)})}
 function library(){try{return JSON.parse(localStorage.getItem("reader-library")||"[]")}catch(e){return[]}}
-function saveLibrary(l){try{localStorage.setItem("reader-library",JSON.stringify(l.slice(0,30)))}catch(e){}}
+function saveLibrary(l){try{localStorage.setItem("reader-library",JSON.stringify(l.slice(0,30)))}catch(e){}if(window.__fbQueueSync)window.__fbQueueSync()}
 async function rememberBook(b){
   const lib=library().filter(x=>x.id!==b.id);
   lib.unshift({id:b.id,title:b.title,format:b.format,chapters:b.chapters.length,chap:chapIdx,at:Date.now()});
@@ -447,6 +506,76 @@ $("dictSpeak").onclick=()=>{const u=new SpeechSynthesisUtterance(respellForSpeec
 let deferredInstall=null;
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBtn").style.display=""});
 $("installBtn").onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installBtn").style.display="none"};
+
+
+/* ---------- Firebase sync (user's own project; app works fully without it) ---------- */
+(function(){
+  const CFG_KEY="reader-firebase-config", TS_KEY="reader-sync-updated-at";
+  let fbApp=null, fbAuth=null, fbDb=null, fbUser=null, syncTimer=null, syncing=false;
+  const st=t=>{$("fbStatus").textContent=t};
+  function loadCfg(){try{return JSON.parse(localStorage.getItem(CFG_KEY)||"null")}catch(e){return null}}
+  function fillInputs(c){if(!c)return;$("fbApiKey").value=c.apiKey||"";$("fbAuthDomain").value=c.authDomain||"";$("fbProjectId").value=c.projectId||"";$("fbAppId").value=c.appId||""}
+  function localData(){return{library:library(),bookmarks:bookmarks(),settings:settings,updatedAt:parseInt(localStorage.getItem(TS_KEY)||"0")}}
+  function applyRemote(d){
+    if(Array.isArray(d.library)){localStorage.setItem("reader-library",JSON.stringify(d.library.slice(0,30)));renderShelf()}
+    if(Array.isArray(d.bookmarks)){localStorage.setItem("reader-bookmarks",JSON.stringify(d.bookmarks.slice(0,50)));renderBookmarks()}
+    if(d.settings&&typeof d.settings==="object"){settings=Object.assign(settings,d.settings);localStorage.setItem("reader-settings",JSON.stringify(settings));
+      document.body.dataset.theme=settings.theme;$("themeSelect").value=settings.theme;$("lhSelect").value=settings.lh;$("rateSelect").value=settings.rate}
+    localStorage.setItem(TS_KEY,String(d.updatedAt||Date.now()));
+  }
+  async function syncNow(manual){
+    if(!fbUser||!fbDb||syncing)return; syncing=true;
+    try{
+      st("☁️ Sync လုပ်နေပါတယ်…");
+      const ref=fbDb.collection("users").doc(fbUser.uid).collection("reader").doc("state");
+      const snap=await ref.get(); const local=localData();
+      if(snap.exists){
+        const remote=snap.data();
+        if((remote.updatedAt||0)>local.updatedAt){applyRemote(remote);st("✅ Sync ပြီးပါပြီ — cloud က data ကို ယူလိုက်ပါတယ် ("+new Date().toLocaleTimeString()+")")}
+        else{const now=Date.now();await ref.set({...local,updatedAt:now});localStorage.setItem(TS_KEY,String(now));st("✅ Sync ပြီးပါပြီ — ဒီဖုန်းက data ကို cloud တင်လိုက်ပါတယ် ("+new Date().toLocaleTimeString()+")")}
+      }else{
+        const now=Date.now();await ref.set({...local,updatedAt:now});localStorage.setItem(TS_KEY,String(now));
+        st("✅ Sync ပြီးပါပြီ — ပထမဆုံး cloud သိမ်းလိုက်ပါတယ် ("+new Date().toLocaleTimeString()+")");
+      }
+    }catch(e){st("⚠️ Sync မအောင်မြင်ပါ: "+(e.message||e)+" — Firestore Rules နဲ့ internet စစ်ပါ။ Local data မပျက်ပါဘူး။")}
+    syncing=false;
+  }
+  window.__fbQueueSync=function(){if(!fbUser)return;localStorage.setItem(TS_KEY,String(Date.now()));clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(false),4000)};
+  function initFirebase(cfg){
+    if(typeof firebase==="undefined"){st("⚠️ Firebase SDK မတက်လာပါ — internet စစ်ပြီး refresh လုပ်ပါ။ Local mode နဲ့ ဆက်သုံးနိုင်ပါတယ်။");return}
+    try{
+      if(fbApp){firebase.app().delete().catch(()=>{})}
+      fbApp=firebase.initializeApp(cfg);fbAuth=firebase.auth();fbDb=firebase.firestore();
+      $("fbAuthBox").style.display="block";
+      st("🔗 Firebase ချိတ်ထားပါတယ် ("+cfg.projectId+") — ဝင်လိုက်ရင် sync စမယ်။");
+      fbAuth.onAuthStateChanged(u=>{
+        fbUser=u;
+        $("fbSignedOut").style.display=u?"none":"block";
+        $("fbSignedIn").style.display=u?"block":"none";
+        if(u){$("fbUserLine").textContent="👤 "+(u.displayName||u.email||u.uid)+" အဖြစ် ဝင်ထားပါတယ်။";syncNow(false)}
+        else st("🔗 Firebase ချိတ်ထားပါတယ် ("+cfg.projectId+") — ဝင်လိုက်ရင် sync စမယ်။");
+      });
+    }catch(e){st("⚠️ Firebase config မှားနေပါတယ်: "+(e.message||e)+" — config ပြန်စစ်ပါ။ Local mode နဲ့ ဆက်သုံးနိုင်ပါတယ်။")}
+  }
+  $("fbSaveConfig").onclick=()=>{
+    const cfg={apiKey:$("fbApiKey").value.trim(),authDomain:$("fbAuthDomain").value.trim(),projectId:$("fbProjectId").value.trim(),appId:$("fbAppId").value.trim()};
+    if(!cfg.apiKey||!cfg.authDomain||!cfg.projectId||!cfg.appId){toast("Config ၄ ခုလုံး ဖြည့်ပါ");return}
+    localStorage.setItem(CFG_KEY,JSON.stringify(cfg));initFirebase(cfg);toast("☁️ Config သိမ်းပြီးပါပြီ");
+  };
+  $("fbClearConfig").onclick=()=>{localStorage.removeItem(CFG_KEY);["fbApiKey","fbAuthDomain","fbProjectId","fbAppId"].forEach(id=>$(id).value="");
+    $("fbAuthBox").style.display="none";st("Firebase config ဖျက်ပြီးပါပြီ — local mode နဲ့ သုံးနေပါတယ်။");toast("🗑 Config ဖျက်ပြီးပါပြီ")};
+  $("fbGoogleBtn").onclick=async()=>{if(!fbAuth)return;try{await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}
+    catch(e){if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){try{await fbAuth.signInWithRedirect(new firebase.auth.GoogleAuthProvider())}catch(e2){st("⚠️ Google ဝင်မရပါ: "+(e2.message||e2))}}
+      else st("⚠️ Google ဝင်မရပါ: "+(e.message||e)+" — Authorized domains မှာ ဒီ domain ထည့်ထားလား စစ်ပါ။")}};
+  $("fbEmailLogin").onclick=async()=>{if(!fbAuth)return;try{await fbAuth.signInWithEmailAndPassword($("fbEmail").value.trim(),$("fbPassword").value)}
+    catch(e){st("⚠️ ဝင်မရပါ: "+(e.message||e))}};
+  $("fbEmailRegister").onclick=async()=>{if(!fbAuth)return;try{await fbAuth.createUserWithEmailAndPassword($("fbEmail").value.trim(),$("fbPassword").value);toast("✅ အကောင့်ဖွင့်ပြီးပါပြီ")}
+    catch(e){st("⚠️ အကောင့်ဖွင့်မရပါ: "+(e.message||e)+" — Authentication မှာ Email/Password Enable လုပ်ထားလား စစ်ပါ။")}};
+  $("fbSignOut").onclick=async()=>{if(fbAuth)await fbAuth.signOut();toast("ထွက်ပြီးပါပြီ — local data ကျန်ပါတယ်")};
+  $("fbSyncNow").onclick=()=>syncNow(true);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&fbUser)syncNow(false)});
+  const saved=loadCfg();fillInputs(saved);if(saved)initFirebase(saved);
+})();
 
 /* init */
 $("ruleCount").textContent=TTS_RULES.length;
